@@ -1,0 +1,474 @@
+{
+  "name": "מערכת חשבונית ירוקה",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        80
+      ],
+      "id": "b7bcb0cb-aa40-4a17-acca-1ca3f11a99f4",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sandbox.d.greeninvoice.co.il/api/v1/account/token",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "fdda6f19-9edd-4a64-8e28-ec66e55358f2"
+            },
+            {
+              "name": "secret",
+              "value": "Rz2HT1?VYngX7*TlDMUS8h&5qaPx^sC|"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -256,
+        80
+      ],
+      "id": "069ebaf6-2283-4187-9b61-a2b63171d19c",
+      "name": "Get token to morning"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1xjM9AHXl8x7YPzQEnhJLagsKxrYJiq5QzvrgHTOP3mo",
+          "mode": "list",
+          "cachedResultName": "morning_orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xjM9AHXl8x7YPzQEnhJLagsKxrYJiq5QzvrgHTOP3mo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1740466994,
+          "mode": "list",
+          "cachedResultName": "הזמנות",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xjM9AHXl8x7YPzQEnhJLagsKxrYJiq5QzvrgHTOP3mo/edit#gid=1740466994"
+        },
+        "filtersUI": {
+          "values": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -64,
+        80
+      ],
+      "id": "7118ca6e-ce3e-425e-ac2b-45d83cc785b6",
+      "name": "Get orders",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IAMgfcFwCrzG1ygu",
+          "name": "esty7858"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst orders = {};\n\nitems.forEach((item, index) => {\n  const row = item.json;\n\n  const id = row['order_id'];\n  if (!orders[id]) {\n    orders[id] = {\n      json: {\n        order_id: id,\n        client_id: row['client_id'],\n        paid: String(row['שולם']).trim(),\n        payment_method: row['אמצעי תשלום'],\n        income: []\n      },\n      pairedItem: { item: index }\n    };\n  }\n\n  orders[id].json.income.push({\n    description: row['שם המוצר'],\n    quantity: Number(row['כמות']),\n    price: Number(row['מחיר']),\n    currency: \"ILS\",\n    vatType: 0\n  });\n});\n\n// תרגום אמצעי תשלום לקוד של המערכת\nconst methodMap = {\n  'כרטיס אשראי': 3,\n  'העברה בנקאית': 4,\n  'ביט': 10,\n  'מזומן': 1,\n  \"צ'ק\": 2\n};\n\nconst today = new Date().toISOString().slice(0, 10);\n\nreturn Object.values(orders).map(o => {\n  o.json.description = o.json.income\n    .map(i => `${i.description} | כמות: ${i.quantity} | מחיר: ${i.price} ש\"ח | סה\"כ: ${i.quantity * i.price} ש\"ח`)\n    .join('\\n');\n\n  const total = o.json.income.reduce((s, i) => s + i.price * i.quantity, 0);\n\n  const pay = {\n    type: methodMap[String(o.json.payment_method).trim()] ?? 3,\n    price: total,\n    currency: \"ILS\",\n    date: today\n  };\n\n  // אפליקציית תשלום מחייבת לציין איזו אפליקציה\n  if (pay.type === 10) {\n    pay.appType = 1; // ביט\n  }\n\n  o.json.payment = [pay];\n  return o;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        112,
+        80
+      ],
+      "id": "ec6496d4-4be5-49c8-a6bf-80447bffdab0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1xjM9AHXl8x7YPzQEnhJLagsKxrYJiq5QzvrgHTOP3mo",
+          "mode": "list",
+          "cachedResultName": "morning_orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xjM9AHXl8x7YPzQEnhJLagsKxrYJiq5QzvrgHTOP3mo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1433426690,
+          "mode": "list",
+          "cachedResultName": "לקוחות",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1xjM9AHXl8x7YPzQEnhJLagsKxrYJiq5QzvrgHTOP3mo/edit#gid=1433426690"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "client_id",
+              "lookupValue": "={{ $('Code in JavaScript').item.json.client_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        288,
+        80
+      ],
+      "id": "b7e603a1-5f8c-44ec-8563-cc4c6eac17de",
+      "name": "Get clients",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IAMgfcFwCrzG1ygu",
+          "name": "esty7858"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sandbox.d.greeninvoice.co.il/api/v1/clients/search",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer  {{ $('Get token to morning').item.json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "page",
+              "value": "={{ 1 }}"
+            },
+            {
+              "name": "pageSize",
+              "value": "={{ 50 }}"
+            },
+            {
+              "name": "name",
+              "value": "={{ $json['שם'] }}"
+            },
+            {
+              "name": "email",
+              "value": "={{ $json['אימייל'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        496,
+        80
+      ],
+      "id": "54480bd4-0d85-4bc2-9bff-4118d5d79971",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "72895a5f-f642-4553-a568-7cd844c3c29e",
+              "leftValue": "={{ $json.total }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        704,
+        80
+      ],
+      "id": "470067c7-1427-40f3-8fa2-1a06876232c0",
+      "name": "בדיקה אם הלקוח קיים"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sandbox.d.greeninvoice.co.il/api/v1/clients",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer  {{ $('Get token to morning').item.json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"name\": \"{{ $('Get clients').item.json['שם'] }}\",\n  \"emails\": [\n    \"{{ $('Get clients').item.json['אימייל'] }}\"\n  ],\n  \"country\": \"IL\"\n} ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        976,
+        192
+      ],
+      "id": "eb29ef3c-8ce1-4473-8d3f-5528af748ede",
+      "name": "יצירת לקוח חדש"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e953e82c-b4f3-4e51-9a67-75b93cc57a56",
+              "leftValue": "={{ $('Code in JavaScript').item.json.paid }}",
+              "rightValue": "כן",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        1472,
+        64
+      ],
+      "id": "437df859-e0b4-4b6d-b6a4-eabf814febfc",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sandbox.d.greeninvoice.co.il/api/v1/documents",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer  {{ $('Get token to morning').item.json.token }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"type\": 300,\n  \"lang\": \"he\",\n  \"currency\": \"ILS\",\n  \"vatType\": 0,\n  \"rounding\": false,\n  \"signed\": true,\n  \"client\": {\n    \"name\": {{ JSON.stringify($('Get clients').item.json['שם']) }},\n    \"emails\": {{ JSON.stringify([$('Get clients').item.json['אימייל'], ]) }},\n    \"add\": true\n  },\n  \"income\": {{ JSON.stringify($('Code in JavaScript').item.json.income) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1264,
+        64
+      ],
+      "id": "b5ca3f65-dcaf-4d3e-87a6-4ad4621aa681",
+      "name": "חשבון עסקה "
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sandbox.d.greeninvoice.co.il/api/v1/documents",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Get token to morning').item.json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"type\": 400,\n  \"lang\": \"he\",\n  \"currency\": \"ILS\",\n  \"signed\": true,\n  \"rounding\": false,\n  \"description\": {{ JSON.stringify($('Code in JavaScript').item.json.description) }},\n  \"client\": {\n    \"name\": {{ JSON.stringify($('Get clients').item.json['שם']) }},\n    \"emails\": {{ JSON.stringify([$('Get clients').item.json['אימייל'], ]) }},\n    \"add\": true\n  },\n  \"income\": {{ JSON.stringify($('Code in JavaScript').item.json.income) }},\n  \"payment\": {{ JSON.stringify($('Code in JavaScript').item.json.payment) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1696,
+        64
+      ],
+      "id": "b5596017-ef12-4355-9bcd-04ce228c9eea",
+      "name": "קבלה"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get token to morning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get token to morning": {
+      "main": [
+        [
+          {
+            "node": "Get orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get orders": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Get clients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get clients": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "בדיקה אם הלקוח קיים",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "בדיקה אם הלקוח קיים": {
+      "main": [
+        [
+          {
+            "node": "חשבון עסקה ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "יצירת לקוח חדש",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "יצירת לקוח חדש": {
+      "main": [
+        [
+          {
+            "node": "חשבון עסקה ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "קבלה",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "חשבון עסקה ": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "4dea4733-92a4-4f25-bc4e-e08146938703",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "28d1724dbcb0dcc73b68763c576dba8531f44860a0706ff0f4489c3cb9336639"
+  },
+  "nodeGroups": [],
+  "id": "qluVYKRXZ8weSrlM",
+  "tags": []
+}
