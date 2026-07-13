@@ -63,4 +63,6 @@ A software application for managing movie information and related data.
 
 📧 Email: **esty7858@gmail.com**
 
+📱 Phone: **+972-54-850-7858**
+
 💻 GitHub: **https://github.com/EsterShimon**
