@@ -50,7 +50,7 @@ A software application for managing movie information and related data.
 
 ---
 
-## 📚 Currently Learning
+## 📚 Currently Learning https://github.com/ShoanRohan/Psagot
 
 - Business Automation
 - AI Integration
